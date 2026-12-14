@@ -1,5 +1,7 @@
 # PayloadDiff
 
+[![Tests](https://github.com/devardw/payloaddiff/actions/workflows/test.yml/badge.svg)](https://github.com/devardw/payloaddiff/actions/workflows/test.yml) · [Download ZIP](https://github.com/devardw/payloaddiff/archive/refs/heads/main.zip) · [Bahasa Indonesia](README.id.md) · [Changelog](CHANGELOG.md)
+
 Compare the **shape** of two JSON responses before shipping an API change.
 Run locally in your browser or in CI with Node.js 20+. No dependencies, telemetry, API keys or server.
 
@@ -33,7 +35,7 @@ node cli.js before.local.json after.local.json --json > changes.local.json
 node cli.js before.local.json after.local.json --strict
 ```
 
-Exit **0** means no risks, **1** means at least one risk (any change in strict mode), and **2** means a usage, read or parse failure. JSON output is an array of objects with level, path, reason, from and to. Errors go to stderr.
+Without an approval file, exit **0** means no risks, **1** means at least one risk (any change in strict mode), and **2** means a usage, read or parse failure. JSON output is an array of objects with level, path, reason, from and to. Errors go to stderr.
 
 To gate an API build, check out the code, set up Node and generate a candidate from your test server. Then run this step with paths adjusted for your repository.
 
@@ -48,6 +50,46 @@ Or import the pure comparison function from Node.
 const {compare} = require('./engine');
 const findings = compare([{id: 1}], [{id: 2}, {}]);
 console.log(findings); // risk at $[*].id
+```
+
+## Review intentional changes
+
+Suppose the team agreed to replace a numeric total with a formatted string. You still want a failure if the total disappears or becomes a boolean.
+
+1. Open the offline app and compare the samples.
+2. Select **Allow** only next to the agreed row. Filters preserve the selection. Swapping, editing or rerunning clears it.
+3. Choose **Save approvals**. Review the downloaded JSON. Use a separate file per endpoint since the comparison has no endpoint identity.
+4. Run the CLI with `--allow approved.local.json`. Keep approval changes under review alongside code changes. **Export all** contains every finding and should never be used as a blanket approval.
+
+Each approval matches the exact path, level, finding, before and after labels. An approval for a type change to a string cannot suppress a change to a boolean. Matching uses the displayed shapes, so swapping datasets with identical findings can reuse the same approval.
+
+Try the sample policy, which intentionally accepts all three risks to demonstrate a passing check.
+
+```sh
+node cli.js examples/before.json examples/after.json --allow examples/approved.json --fail-stale
+```
+
+Expected result is **2 pending / 3 approved / 0 stale** with exit 0. Add `--strict` to fail on the remaining addition and review finding. Remove an approved change from the candidate to see it become stale. Use `--fail-stale` to make obsolete approvals fail CI.
+
+| Flag | Behavior |
+| --- | --- |
+| `--allow FILE` | Accept an array of exact findings. Invalid and duplicate entries cause exit 2. |
+| `--json` | Return all findings as an array, or an object with pending, approved and stale arrays when using an approval file. |
+| `--markdown` | Print tables grouped by review status. Mutually exclusive with JSON. |
+| `--strict` | Fail on any pending finding. |
+| `--fail-stale` | Require an approval file and fail on any unused entry. |
+
+### GitHub Actions summary
+
+The following step assumes Node is installed, PayloadDiff is checked out under tools/payloaddiff and the candidate was generated earlier in the job. The shell preserves the comparison exit status. Avoid publishing reports with private field names.
+
+```yaml
+- name: Compare order responses
+  shell: bash
+  run: |
+    node tools/payloaddiff/cli.js fixtures/order.json build/order.json \
+      --allow fixtures/order-approvals.json --fail-stale \
+      --markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
 ## How to interpret results
