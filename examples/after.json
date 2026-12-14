@@ -1,0 +1,10 @@
+{
+  "order": "ORD-43",
+  "items": [
+    { "sku": "C", "qty": 1 },
+    { "sku": "D" }
+  ],
+  "total": "125000",
+  "discount": 5000,
+  "tags": []
+}
