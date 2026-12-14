@@ -1,0 +1,52 @@
+name: PayloadDiff JSON shape check
+description: Compare two local JSON responses and write a redacted shape report to the job summary.
+branding:
+  icon: git-pull-request
+  color: purple
+inputs:
+  baseline:
+    description: Path to the reference JSON
+    required: true
+  candidate:
+    description: Path to the new JSON
+    required: true
+  approvals:
+    description: Optional path to an array of approved changes
+    default: ''
+  strict:
+    description: Fail on any unapproved change
+    default: 'false'
+  fail-stale:
+    description: Fail if an approval was unused
+    default: 'false'
+outputs:
+  exit-code:
+    description: '0 passed, 1 policy violation, 2 input error'
+    value: ${{ steps.check.outputs.code }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        BASELINE: ${{ inputs.baseline }}
+        CANDIDATE: ${{ inputs.candidate }}
+        APPROVALS: ${{ inputs.approvals }}
+        STRICT_MODE: ${{ inputs.strict }}
+        FAIL_STALE: ${{ inputs.fail-stale }}
+      run: |
+        args=("$BASELINE" "$CANDIDATE" --markdown)
+        if [[ -n "$APPROVALS" ]]; then args+=(--allow "$APPROVALS"); fi
+        for flag in "$STRICT_MODE" "$FAIL_STALE"; do
+          if [[ "$flag" != true && "$flag" != false ]]; then
+            echo "code=2" >> "$GITHUB_OUTPUT"
+            echo "Expected true or false" >&2
+            exit 2
+          fi
+        done
+        if [[ "$STRICT_MODE" == true ]]; then args+=(--strict); fi
+        if [[ "$FAIL_STALE" == true ]]; then args+=(--fail-stale); fi
+        code=0
+        node "$GITHUB_ACTION_PATH/cli.js" "${args[@]}" >> "$GITHUB_STEP_SUMMARY" || code=$?
+        echo "code=$code" >> "$GITHUB_OUTPUT"
+        exit "$code"

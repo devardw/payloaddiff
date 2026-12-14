@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Run a reusable GitHub Action with exact approvals and a Markdown job summary.
+- Install the standalone CLI from a versioned tarball.
+- Download the offline app and SHA-256 checksums from GitHub Releases.
+
 ## 0.2.0
 
 - Review individual findings offline and export only selected changes.

@@ -4,6 +4,8 @@
 
 Cek perubahan struktur respons API secara lokal. Harga dari 95 menjadi 125 tetap bertipe angka. Harga dari 95 menjadi "125" berubah tipe, sehingga aplikasi yang melakukan perkalian atau penjumlahan perlu diperiksa.
 
+[Unduh aplikasi offline](https://github.com/devardw/payloaddiff/releases/download/v0.3.0/payloaddiff-offline.zip) · [Panduan GitHub Action](README.md#reusable-github-action) · [Kirim masukan](https://github.com/devardw/payloaddiff/issues/new/choose)
+
 ## Coba tanpa instalasi
 
 1. Ekstrak ZIP dan buka **index.html**. Biarkan app.js serta engine.js di folder yang sama.

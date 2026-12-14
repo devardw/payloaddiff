@@ -27,6 +27,42 @@ node cli.js examples/before.json examples/after.json
 
 This example deliberately exits with status **1**. To see a passing check, compare the baseline to itself.
 
+## Install the portable CLI
+
+Use Node.js 20+ and npm. The versioned tarball comes from GitHub Releases. No registry account is required.
+
+```sh
+npm install -g https://github.com/devardw/payloaddiff/releases/download/v0.3.0/payloaddiff-cli-0.3.0.tgz
+payloaddiff before.json after.json --markdown
+```
+
+[Download the offline app](https://github.com/devardw/payloaddiff/releases/download/v0.3.0/payloaddiff-offline.zip) · [Checksums](https://github.com/devardw/payloaddiff/releases/download/v0.3.0/SHA256SUMS) · [Share feedback](https://github.com/devardw/payloaddiff/issues/new/choose)
+
+## Reusable GitHub Action
+
+Run on an Ubuntu runner with Node 20+ and Bash. The action compares files in the caller's workspace and writes a Markdown report to the job summary. Keep sensitive field names out of public workflows.
+
+```yaml
+name: API contract
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: devardw/payloaddiff@v0.3.0
+        with:
+          baseline: fixtures/before.json
+          candidate: fixtures/after.json
+```
+
+Replace both paths with your own fixtures. Optional inputs are `approvals` (file path), `strict` and `fail-stale` (both default to false). The `exit-code` output matches the CLI. For a stricter supply chain, pin the action to the release commit SHA.
+
 ## Automation
 
 ```sh
