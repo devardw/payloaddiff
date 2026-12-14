@@ -78,25 +78,29 @@ jobs:
             *.tgz
             payloaddiff-offline.zip
             SHA256SUMS
-  release:
-    needs: [test, browser, integration]
+  release-smoke:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'devardw/payloaddiff'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          name: distribution
-      - name: Publish the first 0.3.0 build only
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          node-version: 24
+      - name: Check the public release exactly as shipped
         run: |
-          if gh release view v0.3.0 >/dev/null 2>&1; then exit 0; fi
+          base=https://github.com/devardw/payloaddiff/releases/download/v0.3.0
+          mkdir "$RUNNER_TEMP/public"
+          cd "$RUNNER_TEMP/public"
+          for file in SHA256SUMS payloaddiff-cli-0.3.0.tgz payloaddiff-offline.zip; do
+            curl -fsSL --retry 2 "$base/$file" -o "$file"
+          done
           sha256sum -c SHA256SUMS
-          test -f payloaddiff-cli-0.3.0.tgz
-          gh release create v0.3.0 --target "$GITHUB_SHA" --title "PayloadDiff 0.3.0 · GitHub Action and portable CLI" \
-            --notes "Compare JSON shapes in CI with devardw/payloaddiff@v0.3.0. For the offline app, extract payloaddiff-offline.zip and open index.html. Install the CLI with npm install -g ./payloaddiff-cli-0.3.0.tgz (Node 20+). Verify downloaded files with SHA256SUMS." \
-            payloaddiff-offline.zip payloaddiff-cli-0.3.0.tgz SHA256SUMS
-          gh release view v0.3.0 --json url,isDraft,assets --jq '{url,isDraft,assets:[.assets[].name]}'
+          unzip -t payloaddiff-offline.zip
+          npm install --ignore-scripts --no-audit --no-fund ./payloaddiff-cli-0.3.0.tgz
+          ./node_modules/.bin/payloaddiff "$GITHUB_WORKSPACE/examples/before.json" "$GITHUB_WORKSPACE/examples/before.json"
+      - uses: devardw/payloaddiff@v0.3.0
+        with:
+          baseline: examples/before.json
+          candidate: examples/after.json
+          approvals: examples/approved.json
+          fail-stale: 'true'

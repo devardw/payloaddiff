@@ -1,5 +1,7 @@
 # PayloadDiff
 
+**[Try the live demo](https://devardw.github.io/payloaddiff/)** · [v0.3.0](https://github.com/devardw/payloaddiff/releases/tag/v0.3.0)
+
 [![Tests](https://github.com/devardw/payloaddiff/actions/workflows/test.yml/badge.svg)](https://github.com/devardw/payloaddiff/actions/workflows/test.yml) · [Download ZIP](https://github.com/devardw/payloaddiff/archive/refs/heads/main.zip) · [Bahasa Indonesia](README.id.md) · [Changelog](CHANGELOG.md)
 
 Compare the **shape** of two JSON responses before shipping an API change.

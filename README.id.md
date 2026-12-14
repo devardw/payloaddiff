@@ -1,5 +1,7 @@
 # PayloadDiff
 
+**[Coba demo langsung](https://devardw.github.io/payloaddiff/)** · [v0.3.0](https://github.com/devardw/payloaddiff/releases/tag/v0.3.0)
+
 [English](README.md) · [Unduh ZIP](https://github.com/devardw/payloaddiff/archive/refs/heads/main.zip)
 
 Cek perubahan struktur respons API secara lokal. Harga dari 95 menjadi 125 tetap bertipe angka. Harga dari 95 menjadi "125" berubah tipe, sehingga aplikasi yang melakukan perkalian atau penjumlahan perlu diperiksa.
