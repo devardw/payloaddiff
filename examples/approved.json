@@ -1,0 +1,23 @@
+[
+  {
+    "level": "risk",
+    "path": "$.currency",
+    "reason": "Missing field",
+    "from": "string",
+    "to": "—"
+  },
+  {
+    "level": "risk",
+    "path": "$.items[*].qty",
+    "reason": "Field presence",
+    "from": "always",
+    "to": "sometimes"
+  },
+  {
+    "level": "risk",
+    "path": "$.total",
+    "reason": "New type",
+    "from": "number",
+    "to": "string"
+  }
+]

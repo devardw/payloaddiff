@@ -61,3 +61,25 @@ function compare(before, after) {
   return changes;
 }
 if (typeof module !== 'undefined') module.exports = {compare};
+
+// A waiver applies to one exact change, including direction and severity.
+function reviewChanges(changes, approvals = []) {
+  const keys = ['level', 'path', 'reason', 'from', 'to'];
+  function signature(entry) {
+    if (!entry || typeof entry !== 'object' || Object.keys(entry).length !== keys.length ||
+        keys.some(k => typeof entry[k] !== 'string' || !entry[k]) ||
+        !['risk', 'added', 'review'].includes(entry.level) || !entry.path.startsWith('$')) {
+      throw new Error('Invalid approval. Use the JSON exported by PayloadDiff.');
+    }
+    return JSON.stringify(keys.map(k => entry[k]));
+  }
+  if (!Array.isArray(approvals)) throw new Error('Approvals must be a JSON array');
+  const allowed = new Set(approvals.map(signature));
+  if (allowed.size !== approvals.length) throw new Error('Duplicate approval');
+  const pending = [], approved = [];
+  for (const change of changes) {
+    (allowed.delete(signature(change)) ? approved : pending).push(change);
+  }
+  return {pending, approved, stale: approvals.filter(a => allowed.has(signature(a)))};
+}
+if (typeof module !== 'undefined') module.exports.reviewChanges = reviewChanges;

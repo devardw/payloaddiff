@@ -47,3 +47,39 @@ test('strict fails for additions',()=>{
     assert.equal(cli(file,a,'--strict').status,1);
   } finally { fs.rmSync(dir,{recursive:true}); }
 });
+
+const {reviewChanges} = require('./engine');
+const fixture = 'examples/approved.json';
+test('exact approvals preserve pending changes',()=>{
+  const result=cli(a,b,'--allow',fixture,'--json');
+  assert.equal(result.status,0);
+  const report=JSON.parse(result.stdout);
+  assert.equal(report.pending.length,2);
+  assert.equal(report.approved.length,3);
+  assert.deepEqual(report.stale,[]);
+});
+test('strict still checks pending additions',()=>assert.equal(cli(a,b,'--allow',fixture,'--strict').status,1));
+test('expired approvals are visible and optionally fail',()=>{
+  assert.equal(cli(a,a,'--allow',fixture).status,0);
+  assert.equal(cli(a,a,'--allow',fixture,'--fail-stale').status,1);
+});
+test('approval cannot hide a different type or path',()=>{
+  const approvals=compare({a:1},{a:'x'});
+  const report=reviewChanges(compare({a:1,b:1},{a:false,b:'x'}),approvals);
+  assert.equal(report.pending.length,2);
+  assert.deepEqual(report.stale,approvals);
+});
+test('reject malformed and duplicate entries',()=>{
+  const changes=compare(1,null);
+  for (const bad of [null,{},[{}],[...changes,...changes]]) assert.throws(()=>reviewChanges([],bad));
+});
+test('CLI validates flags',()=>{
+  for (const args of [['--markdown','--json'],['--allow'],['--fail-stale'],['--allow',a]])
+    assert.equal(cli(a,b,...args).status,2);
+});
+test('markdown summary hides values and escapes paths',()=>{
+  const result=cli(a,b,'--markdown');
+  assert.match(result.stdout,/pending \(5\)/);
+  assert.match(result.stdout,/&#36;/);
+  assert.ok(!result.stdout.includes('125000'));
+});

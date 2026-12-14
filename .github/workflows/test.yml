@@ -15,3 +15,24 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: node --check app.js
       - run: node --test
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test local files in Chrome
+        run: |
+          npm install --ignore-scripts --prefix "$RUNNER_TEMP/pd" playwright@1.56.1
+          NODE_PATH="$RUNNER_TEMP/pd/node_modules" node scripts/browser.cjs
+      - name: Package offline web app
+        uses: actions/upload-artifact@v4
+        with:
+          name: payloaddiff-offline
+          path: |
+            index.html
+            app.js
+            engine.js
+            LICENSE
